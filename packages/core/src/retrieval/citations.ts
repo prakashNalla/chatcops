@@ -39,11 +39,14 @@ const PARTIAL = /^\[\d{0,3}$/;
  * Reads `[n]` citation markers out of streamed text. Markers for one of the
  * `count` sources stay in the text and are reported once each, by their
  * 0-based index; numbers that don't match a source (a model inventing `[7]`
- * with five sources) are removed. A marker split across deltas ("[" then
- * "2]") is held back until it's complete.
+ * with five sources) are removed. A number right after an ASCII letter,
+ * digit or `_` is an index like `rows[0]`, not a marker, and is left as
+ * written. A marker split across deltas ("[" then "2]") is held back until
+ * it's complete.
  */
 export class CitationParser {
   private pending = '';
+  private last = '';
   private readonly seen = new Set<number>();
 
   constructor(private readonly count: number) {}
@@ -75,7 +78,10 @@ export class CitationParser {
       const marker = MARKER.exec(rest);
       if (marker) {
         const index = Number(marker[1]) - 1;
-        if (index >= 0 && index < this.count) {
+        const afterWord = /\w/.test(text ? text.slice(-1) : this.last);
+        if (afterWord) {
+          text += marker[0];
+        } else if (index >= 0 && index < this.count) {
           text += marker[0];
           if (!this.seen.has(index)) {
             this.seen.add(index);
@@ -93,6 +99,7 @@ export class CitationParser {
       }
     }
     this.pending = rest;
+    if (text) this.last = text.slice(-1);
     return { text, cited };
   }
 }

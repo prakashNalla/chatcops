@@ -24,10 +24,15 @@ describe('parseCitations', () => {
     const text = 'Use [Settings] > [Billing], arrays like a[i], [1a], [ 1 ], [1000] and a lone [';
     expect(parseCitations(text, 3)).toEqual({ text, cited: [] });
   });
+
+  it('leaves an index right after a word alone, in code or not', () => {
+    const text = 'Read `rows[0]`, then arr[2] and m_1[3]:\n```js\nconst x = rows[0];\n```\nSee [2].';
+    expect(parseCitations(text, 3)).toEqual({ text, cited: [1] });
+  });
 });
 
 describe('CitationParser', () => {
-  const text = 'The Team plan is $20 [1]. Enterprise is custom [3][2], not [9]. See [docs] too [2]. Done [';
+  const text = 'The Team plan is $20 [1]. Enterprise is custom [3][2], not [9]. Read rows[0] and arr[2]. See [docs] too [2]. Done [';
 
   it('gives the same text and citations for every way the text can be split into two deltas', () => {
     const whole = parseCitations(text, 3);
